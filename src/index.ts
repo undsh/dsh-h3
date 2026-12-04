@@ -6,6 +6,7 @@ import type { H3Route } from 'h3'
 import { ServerResponse } from 'node:http'
 import { H3 } from 'h3'
 import { toNodeHandler } from 'h3/node'
+import { bindHostInstance } from './instance'
 
 /** 每次激活的 Cordis 服务实例，供请求上下文访问。 */
 
@@ -41,10 +42,12 @@ export function defineWebServer<Options = undefined>(setup: (app: H3) => void | 
 
     const instance: HostServiceInstance<Options> = { context: ctx, options: options as Options }
     const app = new H3()
+    bindHostInstance(app, instance)
 
-    // 绑定当前服务实例到请求上下文
+    // 无法识别所属应用的手动分发事件没有可绑定的 H3 应用，退回事件上下文槽位；首个写入者即事件所属应用
     app.use((event) => {
-      event.context.__host_instance = instance
+      if (event.app === undefined && event.context.__host_instance === undefined)
+        event.context.__host_instance = instance
     })
 
     const result = setup(app)
@@ -82,6 +85,7 @@ export function defineWebServer<Options = undefined>(setup: (app: H3) => void | 
       for (const { route, methods, routes } of groups.values()) {
         // 宿主接管路径优先级：隔离 H3 避免 HEAD / all / patterns 溢出作用域
         const routedApp = new H3({ ...app.config, plugins: undefined })
+        bindHostInstance(routedApp, instance)
         routedApp['~middleware'] = app['~middleware']
 
         for (const h3Route of routes) {
