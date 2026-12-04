@@ -135,6 +135,43 @@ describe('host service', () => {
     expect(getServerOptions(service)).toBe(first)
   })
 
+  it('keeps the owning app context when a request crosses another activation', async () => {
+    interface Options { name: string }
+    let nested: H3 | undefined
+    const nestedService = defineWebServer<Options>((app) => {
+      nested = app
+      app.get('/other', () => 'other')
+    })
+    disposers.push(nestedService(ctx, { name: 'nested' }))
+    const service = defineWebServer<Options>((app) => {
+      app.mount('/nested', nested!)
+      app.get('/nested', event => ({ name: getServerOptions<Options>(event).name }))
+    })
+    disposers.push(service(ctx, { name: 'outer' }))
+    expect(await (await fetch(`${base}/nested`)).json()).toEqual({ name: 'outer' })
+    expect(await (await fetch(`${base}/nested/other`)).text()).toBe('other')
+  })
+
+  it('keeps manually dispatched events working without an app', async () => {
+    interface Options { name: string }
+    let nested: H3 | undefined
+    const nestedService = defineWebServer<Options>((app) => {
+      nested = app
+      app.get('/other', () => 'other')
+    })
+    disposers.push(nestedService(ctx, { name: 'nested' }))
+    let captured: H3 | undefined
+    const service = defineWebServer<Options>((app) => {
+      captured = app
+      app.mount('/manual', nested!)
+      app.get('/manual', event => ({ name: getServerOptions<Options>(event).name }))
+    })
+    disposers.push(service(ctx, { name: 'manual' }))
+    const event = mockEvent('/manual')
+    expect(event.app).toBeUndefined()
+    expect(await captured!.handler(event)).toEqual({ name: 'manual' })
+  })
+
   it('supports services without options', async () => {
     const service = defineWebServer(app => app.get('/no-options', defineEventHandler((event) => {
       expect(getServerOptions(event)).toBeUndefined()

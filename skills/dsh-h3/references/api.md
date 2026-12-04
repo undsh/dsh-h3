@@ -133,4 +133,6 @@ getServerOptions<Options>(event)
   (`service is not active`) or the event does not belong to this library
   (`event does not belong`).
 - Each activation captures its own `Context` and options, so multiple
-  activations in different hosts never leak into each other.
+  activations in different hosts never leak into each other. Event lookups
+  resolve through the owning H3 app (`event.app`); only manually dispatched
+  events without an app fall back to the event context slot.

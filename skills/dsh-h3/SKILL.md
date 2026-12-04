@@ -115,9 +115,10 @@ export default defineEventHandler((event) => {
 ```
 
 When read from the service instance, `getServerOptions` infers the type
-automatically. When read from an event, pass the options type explicitly. Both
-throw a `TypeError` if the service is inactive or the event is not from this
-library.
+automatically. When read from an event, pass the options type explicitly. Event
+lookups resolve through the owning H3 app, so activations mounted into one
+request never overwrite each other. Both throw a `TypeError` if the service is
+inactive or the event is not from this library.
 
 ## Typed request contracts
 

@@ -131,7 +131,7 @@ export function apply(ctx: Context): void {
 }
 ```
 
-> **Isolation**: each activation captures its own `Context` and options. When the same service is activated in multiple hosts, handlers always keep the data of their own activation and are never overwritten by later activations.
+> **Isolation**: each activation captures its own `Context` and options. Events resolve their activation through the owning H3 app (`event.app`), so activations mounted into one request never overwrite each other; handlers always keep the data of their own activation.
 
 ---
 
@@ -248,7 +248,7 @@ Imported from `dsh-h3/utils`. Returns the `Context` object passed in for the cur
 
 Imported from `dsh-h3/utils`. Returns the options object passed in for the current activation. Extraction from `server` supports automatic type inference; extraction from an event requires the options type explicitly.
 
-`server.__host_instance` points to the most recent successfully activated instance. Disposing an older instance does not clear a newer one; after disposing the current instance it does not fall back to an earlier one. When the service is not active, or when an event does not belong to this library, both helpers throw a `TypeError`.
+`server.__host_instance` points to the most recent successfully activated instance. Disposing an older instance does not clear a newer one; after disposing the current instance it does not fall back to an earlier one. Event lookups resolve through the owning H3 app; only manually dispatched events without an owning app fall back to the event context slot. When the service is not active, or when an event does not belong to this library, both helpers throw a `TypeError`.
 
 ### `original(configRead)`
 
