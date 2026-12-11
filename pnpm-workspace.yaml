@@ -24,7 +24,7 @@ allowBuilds:
   simple-git-hooks: true
 
 catalog:
-  '@deepseek-ai/dsh-host-webserver': ^0.2.0-rc.2
+  '@deepseek-ai/dsh-host-webserver': ^0.2.3-alpha.3
   '@genapi/core': ^4.1.4
   '@genapi/pipeline': ^4.1.4
   '@genapi/presets': ^4.1.4
