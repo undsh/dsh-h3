@@ -93,8 +93,11 @@ export function defineWebServer<Options = undefined>(setup: (app: H3) => void | 
         }
 
         const handler = toNodeHandler(routedApp)
+        // 宿主自 0.2.3 起把路由默认标为 auth: 'required'；dsh-h3 不持有凭据策略，
+        // 继续按升级前的公开行为注册，宿主的 Connection 来源检查仍然生效。
         const dispose = webServer.register({
           ...route,
+          auth: 'anonymous',
           handler: async (req, res) => {
             const method = req.method ?? 'GET'
 
