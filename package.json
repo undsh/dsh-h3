@@ -25,6 +25,9 @@
     "dist",
     "skills"
   ],
+  "engines": {
+    "dsh": ">=0.3.0-alpha.1 <0.4.0"
+  },
   "scripts": {
     "build": "tsdown",
     "coverage": "pnpm run build && pnpm --filter dsh-plugin-playground build && vitest run --coverage",
@@ -54,8 +57,8 @@
     "prepare": "Set up git hooks and skills"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "^4.2.0-alpha.2",
-    "@deepseek-ai/dsh-host-webserver": "^0.2.3-alpha.3",
+    "@deepseek-ai/cordis": "^4.2.0-alpha.4",
+    "@deepseek-ai/dsh-host-webserver": "^0.3.0-alpha.1",
     "@genapi/shared": "^4.1.4",
     "typescript": "^5.8.3 || ^6.0.3"
   },

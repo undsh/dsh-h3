@@ -4,6 +4,10 @@ catalogMode: prefer
 minimumReleaseAgeExcludePrune: true
 minimumReleaseAgeExclude:
   - '@antfu/skills@0.1.0'
+  - '@deepseek-ai/cordis@4.2.0-alpha.4'
+  - '@deepseek-ai/cosmokit@1.10.0-alpha.4'
+  - '@deepseek-ai/dsh-host-webserver@0.3.0-alpha.1'
+  - '@deepseek-ai/schemastery@3.20.0-alpha.4'
 
 trustPolicy: no-downgrade
 
@@ -24,7 +28,7 @@ allowBuilds:
   simple-git-hooks: true
 
 catalog:
-  '@deepseek-ai/dsh-host-webserver': ^0.2.3-alpha.3
+  '@deepseek-ai/dsh-host-webserver': ^0.3.0-alpha.1
   '@genapi/core': ^4.1.4
   '@genapi/pipeline': ^4.1.4
   '@genapi/presets': ^4.1.4

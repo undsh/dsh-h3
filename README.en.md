@@ -268,6 +268,8 @@ Static paths infer exact matching. Dynamic patterns infer the static prefix befo
 
 Each host route group retains method and path ownership: an unmatched method on a matched path returns `405` with an `allow` header, and `HEAD` falls back to `GET`. `all`, `HEAD`, and pattern routes cannot escape their group. Registering a host-owned `(kind, path)` again fails and rolls back only the current activation.
 
+DSH 0.2.3 and later require route admission by default; dsh-h3 holds no credential policy, so it always registers with `auth: 'anonymous'`. Authorization stays with the plugin's own H3 middleware, and the host's Connection source checks still apply.
+
 > 🔐 **Security advice**: authentication, authorization, and body size limits are the plugin's own responsibility. Always configure the appropriate H3 middleware for sensitive routes in advance.
 
 ---

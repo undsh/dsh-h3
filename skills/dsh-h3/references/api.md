@@ -47,6 +47,9 @@ export function apply(ctx: Context): void {
 
 - `server(ctx)` requires `ctx.webServer.register`; otherwise it throws
   `dsh-h3: server(ctx) requires the webServer service`.
+- Routes register with `auth: 'anonymous'`, because dsh-h3 holds no credential
+  policy and DSH 0.2.3+ admits routes only when a policy allows it. Authorization
+  stays with the plugin's own H3 middleware.
 - The `ctx.effect` disposer removes all routes registered by that activation.
 - `server.__host_instance` points to the most recent successful activation.
   Disposing an older instance does not clear a newer one, and disposing the
