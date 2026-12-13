@@ -4,7 +4,7 @@ Imports:
 
 - `defineWebServer` and the types `HostService`, `HostServiceInstance` from `dsh-h3`
 - `H3`, `fromNodeHandler`, and other native H3 utilities/types from `h3`
-- `getServerContext`, `getServerOptions` from `dsh-h3/utils`
+- `defineService`, `getServerContext`, `getServerOptions` from `dsh-h3/utils`
 - `original` from `dsh-h3/genapi`
 
 ## `defineWebServer<Options>(setup)`
@@ -118,6 +118,13 @@ Rules and validation:
   `duplicate exact route`). Multiple H3 routes with the same inferred host key
   within one activation share a group.
 
+## `defineService(service)`
+
+Import from `dsh-h3/utils`. TypeScript checks that every member is a function
+and preserves each method's signature. The helper returns the same object;
+it does not register a Cordis service, bind a context, or validate at runtime.
+See [Domain services](service.md) for the route and tool example.
+
 ## `getServerContext` / `getServerOptions`
 
 ```ts
@@ -135,7 +142,7 @@ getServerOptions<Options>(event)
 - Both throw a `TypeError` when the service is inactive
   (`service is not active`) or the event does not belong to this library
   (`event does not belong`).
-- Each activation captures its own `Context` and options, so multiple
-  activations in different hosts never leak into each other. Event lookups
+- The server handle selects the latest successful activation. Disposing it
+  does not restore an older activation. Event lookups
   resolve through the owning H3 app (`event.app`); only manually dispatched
   events without an app fall back to the event context slot.

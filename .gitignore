@@ -13,3 +13,6 @@ temp
 .eslintcache
 .agents/skills
 skills
+!/skills/
+/skills/*
+!/skills/dsh-h3/

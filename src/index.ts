@@ -8,7 +8,7 @@ import { H3 } from 'h3'
 import { toNodeHandler } from 'h3/node'
 import { bindHostInstance } from './instance'
 
-/** 每次激活的 Cordis 服务实例，供请求上下文访问。 */
+/** Cordis context and options for one server activation. */
 
 export interface HostServiceInstance<Options = undefined> {
   context: Context
@@ -25,10 +25,10 @@ export type HostService<Options = undefined> = (undefined extends Options
 // 常量与预编译正则 (Constants)
 // ============================================================================
 
-/** 匹配动态路由参数的正则前缀位置 */
+/** Match the start of a dynamic route segment. */
 const DYNAMIC_ROUTE_RE = /\/[^/]*[:*({]/
 
-/** 将原生 H3 路由注册到宿主 WebServer，并返回每次激活的卸载函数。 */
+/** Define an H3 route service. Each activation registers routes on the host WebServer and returns a disposer. */
 
 export function defineWebServer<Options = undefined>(setup: (app: H3) => void | H3): HostService<Options> {
   if (typeof setup !== 'function')
@@ -137,7 +137,7 @@ export function defineWebServer<Options = undefined>(setup: (app: H3) => void | 
 // ============================================================================
 
 /**
- * 确保响应对象的 res.end 能在 finish 事件后正确触发回调
+ * Ensure the res.end callback runs after the response emits finish.
  */
 function patchResponseEnd(res: ServerResponse): void {
   const originalEnd = res.end
@@ -156,7 +156,7 @@ function patchResponseEnd(res: ServerResponse): void {
   }
 }
 
-/** 从 H3 pattern 推导并校验宿主路由规则。 */
+/** Derive and validate the host route rule for an H3 pattern. */
 function hostRouteOf(pattern: string): Omit<WebRoute, 'handler'> {
   const dynamicIndex = pattern.search(DYNAMIC_ROUTE_RE)
 

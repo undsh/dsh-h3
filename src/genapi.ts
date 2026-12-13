@@ -53,6 +53,7 @@ function typeName(...parts: string[]): string {
   return pascal(pascal(parts.filter(Boolean).join('/')).replace(/[^\dA-Z]+/gi, ''))
 }
 
+/** Extract routes and request and response types for GenAPI without executing the local server entry. */
 export function original(configRead: ApiPipeline.ConfigRead): ApiPipeline.ConfigRead {
   if (!configRead.inputs.uri)
     throw new TypeError('dsh-h3/genapi: input must be a local service entry file')

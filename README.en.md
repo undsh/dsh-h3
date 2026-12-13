@@ -27,13 +27,12 @@ Remember to ask your owner which <a href="https://github.com/vercel-labs/skills?
 ## Features
 
 - **Native H3**: middleware, route params, sub-apps, route options, and chaining.
-- **Host routing**: native H3 string paths only, with host `exact`/`prefix` matching inferred internally.
+- **Host routing**: native H3 string paths only, with host `exact`/`prefix` matching inferred automatically.
 - **Context and options**: read the Context and options of the current activation, either outside the service or inside an [h3](https://github.com/h3js/h3) handler.
 - **Lifecycle cleanup**: unregister routes through a Cordis effect, and roll back this activation's changes when registration fails.
 - **Reuse the host service**: uses `ctx.webServer`, starts no extra server, and takes no fallback slot.
-- **Client API**: statically generate request functions and types with GenAPI, without executing host code.
-
-> ⚠️ Uses H3 v2. The host must provide `webServer` before the plugin activates.
+- **Client API**: statically generate request functions and types with [GenAPI](https://github.com/hairyf/genapi/blob/main/README_CN.md), without executing host code.
+- **Separation of concerns**: split the service layer from the implementation with the simple `defineService` helper.
 
 ## 🚀 Quick start
 
@@ -53,11 +52,13 @@ import { defineWebServer } from 'dsh-h3'
 // src/host/server/index.ts
 import { defineEventHandler } from 'h3'
 import { health } from './routes/health'
+import { inspect } from './routes/inspect'
+import { version } from './routes/version'
 
 export const server = defineWebServer((app) => {
   app.get('/api/health', health)
-  app.get('/api/version', defineEventHandler(() => ({ version: '1.0.0' })))
-  app.get('/api/inspect/**', defineEventHandler(event => ({ path: event.url.pathname })))
+  app.get('/api/version', version)
+  app.get('/api/inspect/**', inspect)
 })
 ```
 
@@ -73,16 +74,13 @@ export function apply(ctx: Context): void {
 }
 ```
 
-**Notes:**
-
-* Calling `server(ctx)` returns a disposer (safe to call more than once). When activated through `ctx.effect`, the routes are removed automatically when the plugin unloads.
-* If registration fails, only the routes from this activation are rolled back; existing routes are left untouched.
+> `server(ctx)` returns an idempotent disposer that cleans up automatically when the plugin unloads; if registration fails, only the routes from this activation are rolled back.
 
 ---
 
 ### 2. Read the context and options
 
-Pass configuration options or runtime dependencies as the second argument to `server(ctx, options)`:
+Pass runtime configuration through `server(ctx, options)` and read it in the handlers:
 
 ```ts
 // src/host/server/index.ts
@@ -97,9 +95,9 @@ export const server = defineWebServer<Options>(app => app.get('/api/status', sta
 ```
 
 ```ts
+// src/host/server/routes/status.ts
 import type { Options } from '../index'
 import { getServerContext, getServerOptions } from 'dsh-h3/utils'
-// src/host/server/routes/status.ts
 import { defineEventHandler } from 'h3'
 
 export const status = defineEventHandler((event) => {
@@ -113,31 +111,13 @@ export const status = defineEventHandler((event) => {
 })
 ```
 
-```ts
-// src/host/apply.ts
-import type { Context } from '@deepseek-ai/cordis'
-import { getServerContext, getServerOptions } from 'dsh-h3/utils'
-import { server } from './server'
-
-export const inject = ['webServer']
-
-export function apply(ctx: Context): void {
-  const options = { startedAt: Date.now() }
-  ctx.effect(() => server(ctx, options), 'status:routes')
-
-  // Read the context and options outside the handlers (valid only while the service is active)
-  getServerContext(server) // returns the Context that was passed in
-  getServerOptions(server) // automatically inferred as Options
-}
-```
-
-> **Isolation**: each activation captures its own `Context` and options. Events resolve their activation through the owning H3 app (`event.app`), so activations mounted into one request never overwrite each other; handlers always keep the data of their own activation.
+> Isolation: each activation binds its own `Context` and options. Events resolve their activation through the owning H3 instance (`event.app`), so mounting several activated apps in one request never overwrites each other.
 
 ---
 
 ### 3. Native Node.js HTTP handlers
 
-Convert Node.js HTTP callbacks explicitly with H3's `fromNodeHandler`:
+Node.js HTTP callbacks must be converted explicitly with H3's `fromNodeHandler`:
 
 ```ts
 import { defineWebServer } from 'dsh-h3'
@@ -151,23 +131,68 @@ const server = defineWebServer((app) => {
 })
 ```
 
-> ⚠️ **Tip**: Node handlers are not converted automatically based on their parameter count. Explicitly converted Node handlers work at runtime, but GenAPI cannot analyse them.
+> They are not converted automatically based on their parameter count, and GenAPI cannot statically analyse such handlers.
 
 ---
 
+## 🧩 Separation of concerns
+
+Borrowing NestJS's layered architecture, we recommend that routes read params and return results, while services handle the business logic.
+
+A simple example: the plugin panel shows the list of child sessions, and the Agent tool shares the same `session.list(parentId)`; the filtering logic lives in the service only once:
+
+```ts
+// src/host/apply.ts
+export const inject = ['webServer', 'sessions']
+```
+
+```ts
+// src/host/service/session.ts
+import { defineService, getServerContext } from 'dsh-h3/utils'
+import { server } from '../server'
+
+export const session = defineService({
+  list(parentId: string) {
+    const ctx = getServerContext(server)
+    return ctx.sessions.list()
+      .filter(item => item.header.parentSession === parentId)
+      .map(({ id, header }) => ({ id, createdAt: header.createdAt }))
+  },
+})
+```
+
+```ts
+// src/host/server/routes/session.ts (plugin panel route)
+import { defineEventHandler, getRouterParam } from 'h3'
+import { session } from '../../service/session'
+
+// GET /api/sessions/:parentId/children
+export const listChildren = defineEventHandler((event) => {
+  const parentId = getRouterParam(event, 'parentId')!
+  return session.list(parentId)
+})
+```
+
+```ts
+// src/host/tools/count-children.ts (Agent tool)
+import { session } from '../service/session'
+
+export function countChildren(sessionId: string) {
+  const count = session.list(sessionId).length
+  return `This session has ${count} loaded child sessions`
+}
+```
+
 ## 🛠️ Generate the client API
 
-`dsh-h3/genapi` provides the `original` build stage for GenAPI. It statically analyses the route definitions and H3 handlers in the service entry, and builds the client API directly, **without loading the plugin or executing host code**.
+`dsh-h3/genapi` provides the `original` stage of [GenAPI](https://github.com/hairyf/genapi/blob/main/README_CN.md): it statically analyses routes and handlers to generate client code and types directly, without executing host code.
 
-### 1. Install the dev dependencies
 
 ```sh
 pnpm add -D @genapi/core @genapi/pipeline @genapi/presets
 ```
-
-### 2. Configuration file (`genapi.config.ts`)
-
 ```ts
+// genapi.config.ts
 import { defineConfig } from '@genapi/core'
 import pipeline from '@genapi/pipeline'
 import { fetch } from '@genapi/presets'
@@ -190,37 +215,21 @@ export default defineConfig({
 })
 ```
 
-### 3. Run code generation
+Run code generation:
 
 ```sh
 pnpm exec genapi
 ```
 
-### Rules and limitations
-
-* **Input requirement**: the `input` file must be an entry file that declares `defineWebServer` directly at the top level of the module.
-* **Supported syntax**:
-  * `app.get/post/...`, `app.on('POST', ...)`, and chaining are supported.
-  * Static string paths and simple `:parameter` routes below a static prefix are supported; `'/api/users/:id'` generates a required path parameter.
-  * The only wildcard exception is a terminal `/**` after a non-root, fully static prefix: `'/api/inspect/**'` generates a request function for the fixed endpoint `/api/inspect` only, never a wildcard or child-path client.
-  * Query/Body types are inferred automatically from `getQuery<Query>(event)` or `readBody<Body>(event)`.
-* **Naming**: function names and generated type names are derived from the path and HTTP method (for example, `/api/health` -> `getApiHealth`, `GetApiHealthResponse`). Use `patch.operations` to customize the function name.
-* **Not supported**: dynamic conditions, loops, mounted sub-apps, root `/**`, `/**` after a parameterized prefix, other wildcards or complex regex patterns, Node handlers (including `fromNodeHandler` wrappers), recursive types, and non-JSON contracts (unsupported syntax reports the exact source location).
-
 ---
 
 ## 💡 Example project
 
-The repository ships a complete [basic example](<playground/README.md>) that shows a plugin organised into a service entry and separate route files, its [GenAPI config](<playground/genapi.config.ts>), and the [generated client API](<playground/src/client/apis/index.ts>), together with real host requests and consistency checks.
+See the [playground](playground) example (including the [GenAPI config](playground/genapi.config.ts) and the [generated output](playground/src/client/apis/index.ts)):
 
 ```sh
-# Install and build the example
-pnpm install
-cd playground
-pnpm genapi
-pnpm build
-
-# Run it (from the repository root; the dsh CLI must be installed)
+pnpm install && cd playground && pnpm genapi && pnpm build
+# run from the repository root (install the dsh CLI first)
 dsh web --patch ./cordis.patch.yml
 ```
 
@@ -228,49 +237,48 @@ dsh web --patch ./cordis.patch.yml
 
 ## 📚 API reference
 
-### `defineWebServer<Options>(setup)`
+<details>
+<summary>View the full API documentation</summary>
 
-```ts
-import type { H3 } from 'h3'
+### `dsh-h3`
 
-function defineWebServer<Options = undefined>(
-  setup: (app: H3) => void | H3,
-): HostService<Options>
-```
+<!-- automd:jsdocs src="./src/index.ts" headingLevel=3 -->
 
-Each activation creates a brand-new H3 instance. The `setup` function must run synchronously and return `undefined` or the supplied `app`. It receives the native H3 instance without replacing `app.on`; route registration keeps H3's string paths, handler types, and chaining.
+#### `defineWebServer(setup)`
 
-### `getServerContext(server | event)`
+Define an H3 route service. Each activation registers routes on the host WebServer and returns a disposer.
 
-Imported from `dsh-h3/utils`. Returns the `Context` object passed in for the current activation.
+<!-- /automd -->
 
-### `getServerOptions<Options>(server | event)`
+### `dsh-h3/utils`
 
-Imported from `dsh-h3/utils`. Returns the options object passed in for the current activation. Extraction from `server` supports automatic type inference; extraction from an event requires the options type explicitly.
+<!-- automd:jsdocs src="./src/utils.ts" headingLevel=3 -->
 
-`server.__host_instance` points to the most recent successfully activated instance. Disposing an older instance does not clear a newer one; after disposing the current instance it does not fall back to an earlier one. Event lookups resolve through the owning H3 app; only manually dispatched events without an owning app fall back to the event context slot. When the service is not active, or when an event does not belong to this library, both helpers throw a `TypeError`.
+#### `defineService(service)`
 
-### `original(configRead)`
+Require every service member to be a function in TypeScript and return the object unchanged at runtime.
 
-Imported from `dsh-h3/genapi`. Used inside the GenAPI pipeline to fill in the routes and their type metadata.
+#### `getServerContext(source)`
 
-### H3 string paths and host matching
+Get the Cordis context from an active server or an H3 event.
 
-Routes accept native H3 string paths only; the internal adapter infers host matching:
+#### `getServerOptions(source)`
 
-| Path declaration | Host-side registration matching |
-| --- | --- |
-| `'/api/version'` | Exact match (exact) `/api/version` |
-| `'/api/users/:id'` | Prefix match (prefix) `/api/users`; params are resolved by H3 |
-| `'/api/inspect/**'` | Prefix match (prefix) `/api/inspect`; the wildcard is resolved by H3 |
+Get the options passed to the server at activation.
 
-Static paths infer exact matching. Dynamic patterns infer the static prefix before their first dynamic segment, with H3 performing the actual match. Root-level patterns such as `/:id` and `/**` are unsupported. Host prefixes respect path-segment boundaries, so `/api/inspection` does not enter the `/api/inspect` route group.
+<!-- /automd -->
 
-Each host route group retains method and path ownership: an unmatched method on a matched path returns `405` with an `allow` header, and `HEAD` falls back to `GET`. `all`, `HEAD`, and pattern routes cannot escape their group. Registering a host-owned `(kind, path)` again fails and rolls back only the current activation.
+### `dsh-h3/genapi`
 
-DSH 0.2.3 and later require route admission by default; dsh-h3 holds no credential policy, so it always registers with `auth: 'anonymous'`. Authorization stays with the plugin's own H3 middleware, and the host's Connection source checks still apply.
+<!-- automd:jsdocs src="./src/genapi.ts" headingLevel=3 -->
 
-> 🔐 **Security advice**: authentication, authorization, and body size limits are the plugin's own responsibility. Always configure the appropriate H3 middleware for sensitive routes in advance.
+#### `original(configRead)`
+
+Extract routes and request and response types for GenAPI without executing the local server entry.
+
+<!-- /automd -->
+
+</details>
 
 ---
 
@@ -300,9 +308,9 @@ MIT
 [npm-downloads-href]: https://npmjs.com/package/dsh-h3
 [bundle-src]: https://img.shields.io/bundlephobia/minzip/dsh-h3?style=flat&colorA=080f12&colorB=1fa669&label=minzip
 [bundle-href]: https://bundlephobia.com/result?p=dsh-h3
+[license-src]: https://img.shields.io/github/license/omdsh-dev/dsh-h3.svg?style=flat&colorA=080f12&colorB=1fa669
+[license-href]: https://github.com/omdsh-dev/dsh-h3/blob/main/LICENSE
 [jsdocs-src]: https://img.shields.io/badge/jsdocs-reference-080f12?style=flat&colorA=080f12&colorB=1fa669
 [jsdocs-href]: https://www.jsdocs.io/package/dsh-h3
 [coverage-src]: https://codecov.io/gh/omdsh-dev/dsh-h3/graph/badge.svg
 [coverage-href]: https://codecov.io/gh/omdsh-dev/dsh-h3
-[license-src]: https://img.shields.io/github/license/omdsh-dev/dsh-h3.svg?style=flat&colorA=080f12&colorB=1fa669
-[license-href]: https://github.com/omdsh-dev/dsh-h3/blob/main/LICENSE

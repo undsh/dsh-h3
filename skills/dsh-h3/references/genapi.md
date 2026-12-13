@@ -127,7 +127,9 @@ inferred from an H3 pattern does not imply GenAPI support for that pattern.
   `use a statically resolvable H3 event handler, not a Node callback or sub-application`.
 
 Nested function bodies are not traversed when looking for contracts: only the
-handler's own body is scanned.
+handler's own body is scanned. Keep request parsing in `defineEventHandler`,
+then pass the parsed values to a [domain service](service.md). Do not move
+`getQuery` or `readBody` into the service.
 
 ## Request contracts
 
