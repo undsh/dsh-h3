@@ -1,12 +1,6 @@
 {
   "version": 3,
-  "skills": {
-    "dsh-h3": {
-      "package": "dsh-h3",
-      "version": "0.2.3",
-      "skillPath": "skills/dsh-h3/SKILL.md"
-    }
-  },
+  "skills": {},
   "remote": {
     "agent-browser": {
       "package": "@antfu/skills",
