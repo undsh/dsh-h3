@@ -246,8 +246,8 @@ catalogs:
       version: 8.3.1
   default:
     '@deepseek-ai/dsh-host-webserver':
-      specifier: ^0.3.0-alpha.1
-      version: 0.3.0-alpha.1
+      specifier: ^0.4.0-rc.1
+      version: 0.4.0-rc.1
     '@genapi/core':
       specifier: ^4.1.4
       version: 4.1.4
@@ -310,7 +310,7 @@ importers:
         version: 9.3.0
       '@deepseek-ai/dsh-host-webserver':
         specifier: 'catalog:'
-        version: 0.3.0-alpha.1(@deepseek-ai/cordis@4.2.0-alpha.4)
+        version: 0.4.0-rc.1(@deepseek-ai/cordis@4.2.0-alpha.4)
       '@genapi/core':
         specifier: 'catalog:'
         version: 4.1.4(magicast@0.5.5)
@@ -398,7 +398,7 @@ importers:
     devDependencies:
       '@deepseek-ai/dsh-host-webserver':
         specifier: 'catalog:'
-        version: 0.3.0-alpha.1(@deepseek-ai/cordis@4.2.0-alpha.4)
+        version: 0.4.0-rc.1(@deepseek-ai/cordis@4.2.0-alpha.4)
       '@genapi/core':
         specifier: 'catalog:'
         version: 4.1.4(magicast@0.5.5)
@@ -558,13 +558,16 @@ packages:
   '@deepseek-ai/cosmokit@1.10.0-alpha.4':
     resolution: {integrity: sha512-6Eh0eYtMG3tEn0lvwqG5IR7t2itMDtVL+/KhUKzIKEZq0l1ctJRyNH232LHSQxgQlDkySrs9IX4Is8mxGJS0cg==}
 
-  '@deepseek-ai/dsh-host-webserver@0.3.0-alpha.1':
-    resolution: {integrity: sha512-HbSeq4RlbxjTR3LrqDlBfdp0JPoREpQ46QnCXlI+jRAMYA0dVAgjVdCQnNm7SJxkY37KcK5Ewwkxnz9mUAKH2g==}
-    peerDependencies:
-      '@deepseek-ai/cordis': ~4.2.0-alpha.4
+  '@deepseek-ai/cosmokit@1.11.0':
+    resolution: {integrity: sha512-rknJba2sYuNTcLDb3GPAXctgCLjxvvzFRyRzIZBWBCfIcOstcS6qBtoCUdK6/aCueosGb5OLQylggwvvyIwjSg==}
 
-  '@deepseek-ai/schemastery@3.20.0-alpha.4':
-    resolution: {integrity: sha512-ZiE7Itbt1Xc9iptJR37fJfbp4vs3Pxmn00fxxsBlCJwV4ZjCCgOn20+xxBqtJi1B6Sqylbp3HthhOCs9DvFtfA==}
+  '@deepseek-ai/dsh-host-webserver@0.4.0-rc.1':
+    resolution: {integrity: sha512-G0oqK9d8L10UAt6ZsLd6IZxJSansUn7WKK/7CkMy6JEYSqfwuT4MD+1O1q6ZNu4D3AjFW6pYNv9ivyDL/8JPgA==}
+    peerDependencies:
+      '@deepseek-ai/cordis': ~4.3.0
+
+  '@deepseek-ai/schemastery@3.21.0':
+    resolution: {integrity: sha512-m0oiKPmVIQG/m4a7Q3sN4vkTkaznsJXpFivkQP6OISwXJeXwmgM8iKXSytjVkcll3Z0jotawav6ipnoKbzaLog==}
 
   '@devframes/service-shiki@0.9.8':
     resolution: {integrity: sha512-EFhEGDAHAO6rH6SblOAbYzW3EmJtKCDcjdevRmlxvVYYHQnFr6w6XJGxta7VgUvIvjKTafpZp3ekH0dHI7wzrw==}
@@ -3959,19 +3962,21 @@ snapshots:
 
   '@deepseek-ai/cosmokit@1.10.0-alpha.4': {}
 
-  '@deepseek-ai/dsh-host-webserver@0.3.0-alpha.1(@deepseek-ai/cordis@4.2.0-alpha.4)':
+  '@deepseek-ai/cosmokit@1.11.0': {}
+
+  '@deepseek-ai/dsh-host-webserver@0.4.0-rc.1(@deepseek-ai/cordis@4.2.0-alpha.4)':
     dependencies:
       '@deepseek-ai/cordis': 4.2.0-alpha.4
-      '@deepseek-ai/schemastery': 3.20.0-alpha.4
+      '@deepseek-ai/schemastery': 3.21.0
       compression: 1.8.2
       ipaddr.js: 2.5.0
       negotiator: 1.1.0
     transitivePeerDependencies:
       - supports-color
 
-  '@deepseek-ai/schemastery@3.20.0-alpha.4':
+  '@deepseek-ai/schemastery@3.21.0':
     dependencies:
-      '@deepseek-ai/cosmokit': 1.10.0-alpha.4
+      '@deepseek-ai/cosmokit': 1.11.0
       '@standard-schema/spec': 1.1.0
 
   '@devframes/service-shiki@0.9.8(devframe@0.9.8(cac@7.0.0)(srvx@0.12.7))':
